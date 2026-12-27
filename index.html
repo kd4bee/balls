@@ -7,8 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link id="pwa-manifest" rel="manifest" href="" />
-  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/1163/1163624.png" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1163/1163624.png" />
+  <link rel="manifest" href='data:application/manifest+json;charset=utf-8,{"name":"Billy'\''s Ball game","short_name":"Billy'\''s Ball","start_url":".","display":"standalone","orientation":"landscape","background_color":"%23070b16","theme_color":"%23070b16","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/1163/1163624.png","sizes":"512x512","type":"image/png"}]}' />
   <title>Billy's Ball game — Landscape Mobile</title>
   <style>
     :root {
@@ -486,113 +487,6 @@
 
   <script>
     (() => {
-      // --- Single-file PWA bootstrap (Manifest + PNG icons + Service Worker) ---
-      function createAppIconDataUrl(size) {
-        const c = document.createElement("canvas");
-        c.width = size;
-        c.height = size;
-        const g = c.getContext("2d");
-
-        const bg = g.createRadialGradient(size * 0.5, size * 0.4, size * 0.08, size * 0.5, size * 0.5, size * 0.65);
-        bg.addColorStop(0, "#19325c");
-        bg.addColorStop(1, "#070b16");
-        g.fillStyle = bg;
-        g.fillRect(0, 0, size, size);
-
-        g.beginPath();
-        g.arc(size * 0.5, size * 0.5, size * 0.34, 0, Math.PI * 2);
-        g.lineWidth = size * 0.055;
-        g.strokeStyle = "rgba(92, 225, 230, 0.32)";
-        g.stroke();
-
-        const colors = ["#ff4d6d", "#38bdf8", "#22c55e", "#f59e0b", "#a855f7"];
-        colors.forEach((col, i) => {
-          const ang = (Math.PI * 2 * i) / colors.length - Math.PI / 2;
-          const ox = size * 0.5 + Math.cos(ang) * size * 0.34;
-          const oy = size * 0.5 + Math.sin(ang) * size * 0.34;
-          g.beginPath();
-          g.arc(ox, oy, size * 0.085, 0, Math.PI * 2);
-          g.fillStyle = col;
-          g.fill();
-        });
-
-        const orb = g.createRadialGradient(size * 0.44, size * 0.44, size * 0.02, size * 0.5, size * 0.5, size * 0.19);
-        orb.addColorStop(0, "#ffffff");
-        orb.addColorStop(0.5, "#5ce1e6");
-        orb.addColorStop(1, "#0c4a6e");
-        g.beginPath();
-        g.arc(size * 0.5, size * 0.5, size * 0.19, 0, Math.PI * 2);
-        g.fillStyle = orb;
-        g.fill();
-
-        return c.toDataURL("image/png");
-      }
-
-      let manifestUrl = null;
-      let swBlobUrl = null;
-
-      function initSingleFilePWA() {
-        const icon192 = createAppIconDataUrl(192);
-        const icon512 = createAppIconDataUrl(512);
-
-        const appleIcon = document.getElementById("pwa-apple-icon");
-        if (appleIcon) appleIcon.href = icon192;
-
-        const manifest = {
-          name: "Billy's Ball game",
-          short_name: "Billy's Ball",
-          description: "Landscape mobile orb-shooter PWA.",
-          start_url: "./",
-          scope: "./",
-          display: "standalone",
-          orientation: "landscape",
-          background_color: "#070b16",
-          theme_color: "#070b16",
-          icons: [
-            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-          ]
-        };
-
-        manifestUrl = URL.createObjectURL(
-          new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" })
-        );
-        const manifestLink = document.getElementById("pwa-manifest");
-        if (manifestLink) manifestLink.href = manifestUrl;
-
-        const isSecure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
-        if (isSecure && "serviceWorker" in navigator) {
-          const swCode = `
-            const CACHE_NAME = "billys-ball-pwa-v1";
-            self.addEventListener("install", (event) => {
-              event.waitUntil(self.skipWaiting());
-            });
-            self.addEventListener("activate", (event) => {
-              event.waitUntil(self.clients.claim());
-            });
-            self.addEventListener("fetch", (event) => {
-              if (event.request.method !== "GET") return;
-              event.respondWith(
-                caches.match(event.request).then((cached) => {
-                  const network = fetch(event.request).then((res) => {
-                    if (res && res.status === 200 && res.type === "basic") {
-                      const copy = res.clone();
-                      caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-                    }
-                    return res;
-                  }).catch(() => cached);
-                  return cached || network;
-                })
-              );
-            });
-          `;
-          swBlobUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
-          navigator.serviceWorker.register(swBlobUrl, { scope: "./" }).catch(() => {});
-        }
-      }
-
-      initSingleFilePWA();
-
       const appEl = document.getElementById("app");
       const canvas = document.getElementById("game");
       const ctx = canvas.getContext("2d");
@@ -1424,7 +1318,6 @@
         const anchor = state.orbs[startIndex];
         if (!anchor) return;
 
-        // Walk left while orbs are contiguous (or within 1.65 diameters after a fresh insert)
         let left = startIndex;
         while (left > 0) {
           const prev = state.orbs[left - 1];
@@ -1434,18 +1327,17 @@
           left--;
         }
 
-        // Walk right with the same contiguity guard
         let right = startIndex;
         while (right < state.orbs.length - 1) {
           const curr = state.orbs[right];
           const next = state.orbs[right + 1];
-          if (curr.dist - next.dist > ORB_DIAMETER * 1.65) break;
+          if (next.dist - curr.dist > ORB_DIAMETER * 1.65) break;
           if (!colorsMatch(anchor, next)) break;
           right++;
         }
 
         const count = right - left + 1;
-        if (count < 3) return; // 3, 4, 5, ... all explode
+        if (count < 3) return;
 
         const specialsTriggered = [];
         let midPos = { x: CENTER_X, y: CENTER_Y };
@@ -1476,7 +1368,6 @@
           activatePowerup(sp.kind, sp.x, sp.y);
         }
 
-        // Check for chain reaction where the gap closes after popping
         if (left > 0 && left < state.orbs.length) {
           const frontOrb = state.orbs[left - 1];
           const rearOrb = state.orbs[left];
@@ -1512,13 +1403,11 @@
         const ty = tangent.y - targetPos.y;
         const dot = tx * (proj.x - targetPos.x) + ty * (proj.y - targetPos.y);
 
-        // Place ahead (toward vortex) if dot > 0, otherwise behind
         const insertIdx = dot > 0 ? bestIdx : bestIdx + 1;
         const newDist = dot > 0 ? targetOrb.dist + ORB_DIAMETER : targetOrb.dist - ORB_DIAMETER;
 
         state.orbs.splice(insertIdx, 0, { dist: newDist, color: proj.color, special: proj.special });
 
-        // Re-pack contiguous run around insertIdx so same-color neighbors never split on distance
         let runStart = insertIdx;
         while (runStart > 0 && (state.orbs[runStart - 1].dist - state.orbs[runStart].dist) <= ORB_DIAMETER * 1.9) {
           runStart--;
